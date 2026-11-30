@@ -18,8 +18,8 @@ export function createMaterials(){
  plaster:standard('#eee4dc',{map:photo('plaster',10,4),bumpMap:photo('plaster',10,4),bumpScale:.018}),
  ceiling:standard('#eeeeea',{map:procedural('ceiling'),roughness:1}),
  wall:standard('#f0e9d5',{bumpMap:photo('wall-photo',5,5),bumpScale:.0003}),white:standard('#e6e6df'),frame:standard('#d4d6cb',{roughness:.42,metalness:.25}),dark:standard('#33363a'),black:standard('#131619'),metal:standard('#b9babc',{metalness:.85,roughness:.24}),
- wood:standard('#ede2d1',{map:photo('counter-oak-photo',1,1),roughness:.57}),fabric:standard('#aaaeb1',{map:photo('fabric',3,2),bumpMap:photo('fabric',3,2),bumpScale:.02}),yellow:standard('#d0cc16'),
- glass:new T.MeshPhysicalMaterial({color:'#b9cccb',roughness:.08,metalness:.5,transparent:true,opacity:.43,side:T.DoubleSide,depthWrite:false}),
+ wood:standard('#ede2d1',{map:photo('counter-oak-photo',1,1),bumpMap:photo('counter-oak-photo',1,1),bumpScale:.0025,roughness:.48}),fabric:standard('#aaaeb1',{map:photo('fabric',3,2),bumpMap:photo('fabric',3,2),bumpScale:.006,roughness:.96}),yellow:standard('#d0cc16'),
+ glass:new T.MeshPhysicalMaterial({color:'#b9cccb',roughness:.06,metalness:0,ior:1.5,envMapIntensity:1.2,transparent:true,opacity:.43,side:T.DoubleSide,depthWrite:false}),
  paving:standard('#ddddda',{map:paving,bumpMap:paving,bumpScale:.018}),floor:standard('#ffffff',{map:tiles,bumpMap:tiles,bumpScale:.012,roughness:.55}),brick:standard('#ffffff',{map:brick,bumpMap:brick,bumpScale:.018}),soil:standard('#999386',{map:soil}),
  photoMaterial(name){return standard('#ffffff',{map:photo(name),roughness:.72});}
  };

@@ -1,3 +1,4 @@
+import {dressForWinter} from './winter.js';
 import * as T from 'three';
 import {createMaterials} from './materials.js';
 import {propFactory} from './props.js';
@@ -7,7 +8,7 @@ import {addPhotoFineDetails,addPastryDetails} from './fine-details.js';
 import {addInteriorDetails} from './interior-details.js';
 import {createSeating} from './seating.js';
 import {createVegetation} from './vegetation.js';
-import {createCandle,addAutumnLeaves} from './autumn.js';
+import {createCandle} from './autumn.js';
 import {batchStatic} from './optimize.js';
 // Video-informed manual reconstruction. Metres, Y up; storefront faces +Z.
 // Dimensions estimated from door / floor-tile proportions, not surveyed.
@@ -130,10 +131,10 @@ export function makeWorld(scene){
  // Outdoor vegetation uses instanced leaves/petals instead of faceted placeholder balls.
  let seed=57;function rand(){seed=(seed*16807)%2147483647;return seed/2147483647;}
  const dummy=new T.Object3D();
- const leafGeo=v.leafGeometry.clone();leafGeo.deleteAttribute('color');addAutumnLeaves(terrain,leafGeo,v.leafBump);v.flowerbeds(terrain,[-23,-11,1,13,25]);
+ const leafGeo=v.leafGeometry.clone();leafGeo.deleteAttribute('color');v.flowerbeds(terrain,[-23,-11,1,13,25]);
  const treeLeaves=new T.InstancedMesh(leafGeo,m.standard('#ffffff',{side:T.DoubleSide,bumpMap:v.leafBump,bumpScale:.0005,roughness:.72}),5000);treeLeaves.name='tree-foliage';treeLeaves.castShadow=true;let ti=0;
  for(const [x,z] of [[-24,20],[-13,20],[0,21],[13,20],[25,21]]){cyl(terrain,'tree-trunk',x,2.3,z,.16,.28,4.6,m.standard('#696456'),12);solid(x,z,.55,.55);for(let branch=0;branch<7;branch++){const a=branch*2.4;rod(terrain,[x,2.3,z],[x+Math.cos(a)*1.7,4+branch*.23,z+Math.sin(a)*1.7],.06,m.standard('#6b6859'));}
- for(let i=0;i<900;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*2.75,v=(rand()-.5)*3.5;dummy.position.set(x+Math.cos(a)*r,5+v,z+Math.sin(a)*r);dummy.scale.set(.14+rand()*.16,.24+rand()*.17,.24);dummy.rotation.set(rand()*3,rand()*6,rand()*3);dummy.updateMatrix();treeLeaves.setMatrixAt(ti,dummy.matrix);treeLeaves.setColorAt(ti++,new T.Color().setHSL(.025+rand()*.115,.55+rand()*.3,.29+rand()*.18));}}
+ for(let i=0;i<900;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*2.75,v=(rand()-.5)*3.5;dummy.position.set(x+Math.cos(a)*r,5+v,z+Math.sin(a)*r);dummy.scale.set(.14+rand()*.16,.24+rand()*.17,.24);dummy.rotation.set(rand()*3,rand()*6,rand()*3);dummy.updateMatrix();treeLeaves.setMatrixAt(ti,dummy.matrix);treeLeaves.setColorAt(ti++,new T.Color().setHSL(.51+rand()*.06,.08+rand()*.12,.62+rand()*.22));}}
  treeLeaves.count=ti;terrain.add(treeLeaves);
  const fence=group('street-fence');for(let x=-35;x<36;x+=2){rod(fence,[x,0,24],[x,.9,24],.035,m.white);rod(fence,[x,.84,24],[x+2,.84,24],.025,m.white);rod(fence,[x,.12,24],[x+2,.84,24],.019,m.white);rod(fence,[x,.84,24],[x+2,.12,24],.019,m.white);}
 
@@ -141,5 +142,5 @@ export function makeWorld(scene){
  addPhotoFineDetails(cafe,rear,m,p);
  addPastryDetails(scene);
  Object.values(groups).forEach(batchStatic);
- const candle=createCandle(scene);return {colliders,roofGroup,lamps,groups,ceiling,materials:m,update:dt=>candle.update(dt)};
+ const snowfall=dressForWinter(scene);const candle=createCandle(scene);return {colliders,roofGroup,lamps,groups,ceiling,materials:m,update(dt){candle.update(dt);snowfall(dt);}};
 }
