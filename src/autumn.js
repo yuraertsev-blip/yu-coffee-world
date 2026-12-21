@@ -1,5 +1,5 @@
 import * as T from 'three';
-export const AUTUMN_LIGHT={day:{sky:'#c8b9a5',ambient:.88,sun:1.65,lamp:5.4},night:{sky:'#343542',ambient:.32,sun:.10,lamp:6.2}};
+export const AUTUMN_LIGHT={day:{sky:'#b6cde2',ambient:.88,sun:1.65,lamp:5.4},night:{sky:'#303f5b',ambient:.55,sun:.10,lamp:6.2}};
 export function createCandle(scene){
  const root=new T.Group();root.name='candle-in-round-glass-bowl';root.position.set(1.12,.709,1.25);scene.add(root);
  const glass=new T.MeshPhysicalMaterial({color:'#fff1d7',roughness:.07,metalness:0,transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false,clearcoat:1,ior:1.46});

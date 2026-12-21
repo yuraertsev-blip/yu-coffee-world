@@ -17,7 +17,7 @@ export function installBaristaInteraction({canvas,camera,scene,characters,servic
   if(characters.hit(raycaster,Object.values(world.groups))){e.stopImmediatePropagation();e.preventDefault();open();}else hide();
  },true);
  badge.onclick=open;close.onclick=()=>{hide();badge.focus({preventScroll:true});};
- next.onclick=()=>{characters.select(characters.index+1);try{localStorage.setItem('yu-coffee-barista',String(characters.index));}catch{}refresh();};
+ next.onclick=async()=>{next.disabled=true;const id=(characters.index+1)%3;try{await characters.select(id)}catch{label.textContent='Не удалось сменить бариста';return}finally{next.disabled=false}try{localStorage.setItem('yu-coffee-barista',String(characters.index));}catch{}refresh();};
  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&opened){e.preventDefault();hide();badge.focus({preventScroll:true});}});
  refresh();
  const order=document.querySelector('#order-coffee'),status=document.querySelector('#barista-status'),notice=document.querySelector('#coffee-notice');

@@ -1,18 +1,20 @@
 // Change quality only after sustained frame pressure so camera movement stays steady.
-export function createRenderQuality(renderer, composer) {
+export function createRenderQuality(renderer, getComposer, mobile) {
   let elapsed = 0, frames = 0, fastWindows = 0;
   let scale = 1;
   function resize() {
-    const pixelBudget = Math.sqrt(3000000 / (innerWidth * innerHeight));
-    const ratio = Math.min(devicePixelRatio, 1.75, pixelBudget) * scale;
+    const pixelBudget = Math.sqrt((mobile?950000:2200000) / (innerWidth * innerHeight));
+    const ratio = Math.min(devicePixelRatio, mobile?1.4:1.75, pixelBudget) * scale;
     renderer.setPixelRatio(ratio);
     renderer.setSize(innerWidth, innerHeight);
+    const composer=getComposer();
+    if(!composer)return;
     composer.setPixelRatio(ratio);
     composer.setSize(innerWidth, innerHeight);
   }
   function sample(seconds) {
-    if (seconds > 0.2 || seconds <= 0 || document.hidden) return;
-    elapsed += seconds;
+    if (seconds <= 0 || document.hidden) return;
+    elapsed += Math.min(seconds,0.12);
     frames++;
     if (elapsed < 2) return;
     const average = elapsed / frames;
@@ -26,5 +28,5 @@ export function createRenderQuality(renderer, composer) {
       resize();
     }
   }
-  return { resize, sample, get contactShadows() { return innerWidth > 700 && scale > 0.7; } };
+  return { resize, sample, get contactShadows() { return !mobile && innerWidth > 700 && scale > 0.7; } };
 }

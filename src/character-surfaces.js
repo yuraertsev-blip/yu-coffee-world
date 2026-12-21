@@ -1,7 +1,7 @@
 import * as T from 'three';
 // Smooth elliptical rings form continuous cloth/limb surfaces instead of balls.
-export function tailoredSurface(rings,segments=40){
- const curve=new T.CatmullRomCurve3(rings.map(([y,x,z])=>new T.Vector3(x,y,z))),positions=[],uvs=[],indices=[],rows=rings.length*5;
+export function tailoredSurface(rings,segments=40,steps=5){
+ const curve=new T.CatmullRomCurve3(rings.map(([y,x,z])=>new T.Vector3(x,y,z))),positions=[],uvs=[],indices=[],rows=rings.length*steps;
  for(let row=0;row<=rows;row++){const p=curve.getPoint(row/rows);for(let j=0;j<=segments;j++){const a=j/segments*Math.PI*2;positions.push(Math.sin(a)*p.x,p.y,Math.cos(a)*p.z);uvs.push(j/segments,row/rows);}}
  for(let r=0;r<rows;r++)for(let j=0;j<segments;j++){const a=r*(segments+1)+j,b=a+segments+1;if(rings.at(-1)[0]>rings[0][0])indices.push(a,a+1,b,b,a+1,b+1);else indices.push(a,b,a+1,b,b+1,a+1);}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();return geo;

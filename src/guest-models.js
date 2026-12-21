@@ -1,8 +1,6 @@
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {parseAvatar} from './avatar-loader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {VRMLoaderPlugin} from '@pixiv/three-vrm';
-import {assetUrl} from './asset-url.js';
 import {dressBarista} from './barista-outfits.js';
 import {attachInModelSpace} from './character-rig.js';
 import {guestProfile} from './guest-profiles.js';
@@ -10,14 +8,19 @@ let sourcePromise;const templates=new Map();
 const mat=(color,roughness=.72)=>new T.MeshStandardMaterial({color,roughness});
 function ellipsoid(root,name,pos,scale,material){const o=new T.Mesh(new T.SphereGeometry(1,28,20),material);o.name=name;o.position.set(...pos);o.scale.set(...scale);root.add(o);return o;}
 function curve(root,name,points,r,material){const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),20,r,8,false),material);o.name=name;root.add(o);return o;}
-async function source(){if(!sourcePromise)sourcePromise=(async()=>{
- const loader=new GLTFLoader();loader.register(p=>new VRMLoaderPlugin(p));const vrm=(await loader.loadAsync(assetUrl('models/barista-base.vrm'))).userData.vrm;
- const remove=[];vrm.scene.traverse(o=>{if(o.constructor.name.includes('SpringBoneCollider'))remove.push(o);});remove.forEach(o=>o.removeFromParent());
+export async function source(){if(!sourcePromise)sourcePromise=(async()=>{
+ const vrm=await parseAvatar();
+ const colliders=[];
+ vrm.scene.traverse(o=>{if(o.constructor.name.includes('SpringBoneCollider'))colliders.push([o.parent,o])});
+ colliders.forEach(([,o])=>o.removeFromParent());
  const boneNames={};for(const [name,b] of Object.entries(vrm.humanoid.rawHumanBones))boneNames[name]=b.node.name;
  for(const [side,sign] of [['left',1],['right',-1]]){vrm.humanoid.getNormalizedBoneNode(side+'UpperArm').rotation.set(0,-sign*.10,-sign*1.25);vrm.humanoid.getNormalizedBoneNode(side+'LowerArm').rotation.set(0,-sign*.15,0);}
  vrm.update(0);vrm.scene.updateMatrixWorld(true);const standing=clone(vrm.scene);
  for(const side of ['left','right']){vrm.humanoid.getNormalizedBoneNode(side+'UpperLeg').rotation.set(-Math.PI/2,0,0);vrm.humanoid.getNormalizedBoneNode(side+'LowerLeg').rotation.set(Math.PI/2,0,0);}
- vrm.update(0);vrm.scene.updateMatrixWorld(true);return {standing,seated:clone(vrm.scene),boneNames};
+ vrm.update(0);vrm.scene.updateMatrixWorld(true);const seated=clone(vrm.scene);
+ colliders.forEach(([p,o])=>p.add(o));
+ vrm.humanoid.resetNormalizedPose();vrm.update(0);vrm.scene.updateMatrixWorld(true);
+ return {standing,seated,boneNames,barista:vrm};
  })().catch(e=>{sourcePromise=null;throw e;});return sourcePromise;}
 
 function accessories(vrm,p){
@@ -85,4 +88,46 @@ export async function createGuestModel(id,{seated=false}={}){
   scene.updateMatrixWorld(true);return scene;
  })().catch(e=>{templates.delete(key);throw e;}));
  return clone(await templates.get(key));
+}
+
+const fitted=new WeakMap();
+// Street clothing uses the standing rig without a café apron or seated pose.
+export async function streetRig(profile){
+ const {standing,boneNames}=await source(),model=clone(standing);
+ const bone=name=>model.getObjectByName(boneNames[name]);
+ const vrm={scene:model,humanoid:{getRawBoneNode:bone}};
+ dressBarista(vrm,profile,-1);
+ model.traverse(o=>{
+  if(!o.isMesh)return;
+  const mats=[o.material].flat();
+  if(mats.some(m=>/Tops|Bottoms|Shoes/.test(m.name) ||
+     (profile.category!=='women'&&m.name.includes('HAIR'))||
+     (profile.animal&&/Face|Eye/.test(m.name))))o.visible=false;
+  if(o.visible&&mats.some(m=>/Body_00_SKIN|Hair_00_HAIR/.test(m.name))){
+   const original=o.geometry,key=mats.some(m=>m.name.includes('Body_00_SKIN'))?'body':profile.style==='bun'?'bun':'bob';
+   if(!fitted.has(original))fitted.set(original,new Map());
+   const variants=fitted.get(original);
+   if(!variants.has(key)){
+   o.geometry=original.clone();
+   const pos=o.geometry.attributes.position;
+   if(mats.some(m=>m.name.includes('Body_00_SKIN'))){
+    const idx=o.geometry.index.array,kept=[];
+    for(let i=0;i<idx.length;i+=3)if(pos.getY(idx[i])>.95)kept.push(idx[i],idx[i+1],idx[i+2]);
+    o.geometry.setIndex(kept);
+   }else{
+    const cut=profile.style==='bun'?1.414:1.369;
+    for(let i=0;i<pos.count;i++)if(pos.getY(i)<cut){
+     const delta=cut-pos.getY(i);
+     pos.setXYZ(i,pos.getX(i)*(1-delta*.93),cut-delta*.15,pos.getZ(i)*(1-delta*.55));
+    }
+    o.geometry.computeVertexNormals();
+   }
+   variants.set(key,o.geometry);
+   }
+   o.geometry=variants.get(key);
+  }
+  for(const m of mats)if(m.name.includes('SKIN'))m.color.set(profile.skin);
+ });
+ accessories(vrm,profile);
+ return {model,bone};
 }

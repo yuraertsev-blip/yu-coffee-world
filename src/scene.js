@@ -1,3 +1,4 @@
+import {district,beds,bounds} from './rozvazha.js';
 import {dressForWinter} from './winter.js';
 import * as T from 'three';
 import {createMaterials} from './materials.js';
@@ -12,48 +13,45 @@ import {createCandle} from './autumn.js';
 import {batchStatic} from './optimize.js';
 // Video-informed manual reconstruction. Metres, Y up; storefront faces +Z.
 // Dimensions estimated from door / floor-tile proportions, not surveyed.
-export const SITE={cafe:{width:3.8,depth:9.6,height:3.05},bounds:{x:30,z:25},door:{x:1.2,z:5},inside:{x:0,z:2.7}};
+export const SITE={cafe:{width:3.8,depth:9.6,height:3.05},bounds,door:{x:1.2,z:5},inside:{x:0,z:2.7}};
 export function makeWorld(scene){
  const m=createMaterials(),p=propFactory(m),{box,cyl,sphere,rod,plane,text,sofa,table,cup,bottle,plant}=p;
  const {bench,futon}=createSeating(m,p),v=createVegetation(m,p);
  const colliders=[],lamps=[];const groups={};
  function group(name){const g=new T.Group();g.name=name;g.userData={source:'IMG_3972 2.MOV',method:'manual-video-reference',units:'metres'};scene.add(g);groups[name]=g;return g;}
- function solid(x,z,w,d){colliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});}
+ function solid(x,z,w,d,height=Infinity){colliders.push({height,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});}
  const terrain=group('pavement-and-flowerbeds');
- box(terrain,'paved-promenade',0,-.07,10,80,.12,32,m.paving);
- box(terrain,'lawn',0,-.13,22,90,.12,16,m.standard('#8c8054'));
+ box(terrain,'paved-promenade',44.5,-.07,10.6,166,.12,32,m.paving);
+
  // Video shows a pedestrian forecourt, not a road at the café door.
- for(const x of [-23,-11,1,13,25]){box(terrain,'raised-flowerbed',x,.06,11,10,.21,1.7,m.standard('#797c73'));box(terrain,'earth',x,.18,11,9.8,.035,1.48,m.soil);solid(x,11,10,1.7);}
+ for(const x of beds){box(terrain,'raised-flowerbed',x,.06,11,10,.21,1.7,m.standard('#797c73'));box(terrain,'earth',x,.18,11,9.8,.035,1.48,m.soil);solid(x,11,10,1.7,.76);}
  const building=group('residential-building');
  const plaster=m.plaster;
- box(building,'upper-storeys',0,9.1,-.9,66,11.4,12,plaster); // four residential floors
- box(building,'white-band',0,3.7,5.17,66,.7,.12,m.white);
- box(building,'rear-base',0,1.65,-5.5,66,3.3,2,m.standard('#cfc9bb'));
+ box(building,'upper-storeys',14.175,7.74,-2.35,88.55,8.68,14.9,plaster);
+ box(building,'white-band',14.175,3.7,5.17,88.55,.7,.12,m.white);
+ box(building,'rear-base',14.175,1.65,-7.4,88.55,3.3,4.8,m.standard('#cfc9bb'));
  // Non-café ground-floor interiors remain opaque and are not walkable.
- for(const [x,w] of [[-17.6,31.2],[17.6,31.2]]){box(building,'other-shop-volume',x,1.6,-.4,w,3.2,10.8,m.standard('#66685e'));solid(x,-.4,w,10.8);}
+ for(const [x,w] of [[-16.05,28.1],[30.225,56.45]]){box(building,'other-shop-volume',x,1.6,-.4,w,3.2,10.8,m.standard('#66685e'));solid(x,-.4,w,10.8);}
  const roofGroup=new T.Group();roofGroup.name='residential-roof';building.add(roofGroup);
- box(roofGroup,'metal-roof',0,14.97,-.9,66.7,.2,12.7,m.standard('#626565',{metalness:.45,roughness:.62}));
- for(let x=-32;x<=32;x+=2)rod(roofGroup,[x,15.03,5.4],[x,15.46,5.4],.022,m.metal);rod(roofGroup,[-33,15.46,5.4],[33,15.46,5.4],.022,m.metal);
+ box(roofGroup,'metal-roof',14.175,12.18,-2.35,89.2,.2,15.7,m.standard('#626565',{metalness:.45,roughness:.62}));
+ for(let x=-30;x<=58;x+=2)rod(roofGroup,[x,12.26,5.4],[x,12.68,5.4],.022,m.metal);rod(roofGroup,[-30,12.68,5.4],[58,12.68,5.4],.022,m.metal);
  const windowMats=[m.photoMaterial('apartment-a'),m.photoMaterial('apartment-b')];
- for(let j=0;j<4;j++)for(let i=-9;i<=9;i++){const x=i*3.4-.45,y=5.1+j*2.72;
+ for(let j=0;j<3;j++)for(let i=-8;i<=16;i++){const x=i*3.4-.45,y=5.1+j*2.72;
  box(building,'window-recess',x,y,5.13,1.46,1.7,.09,m.standard('#a9aaa1'));
  plane(building,'video-window',x,y,5.184,1.3,1.55,windowMats[(i+j+20)%2]);
  for(const side of [-1,1])box(building,'window-jamb',x+side*.68,y,5.23,.065,1.65,.11,m.frame);
  box(building,'window-top',x,y+.79,5.23,1.4,.06,.11,m.frame);box(building,'window-sill',x,y-.84,5.27,1.55,.06,.3,m.white);box(building,'window-mullion',x-.15,y,5.25,.05,1.6,.07,m.frame);
  if((i+20)%4===1&&j>0){box(building,'balcony-slab',x,y-.96,5.75,2,.16,1.35,m.white);box(building,'balcony-front',x,y-.43,6.36,1.94,.87,.055,m.white);for(const side of [-1,1]){rod(building,[x+side*.95,y-.89,5.15],[x+side*.95,y+.06,5.15],.025,m.metal);rod(building,[x+side*.95,y+.06,5.15],[x+side*.95,y+.06,6.4],.023,m.metal);for(let z=5.3;z<6.4;z+=.21)rod(building,[x+side*.95,y-.89,z],[x+side*.95,y+.06,z],.013,m.metal);}rod(building,[x-.99,y+.06,6.4],[x+.99,y+.06,6.4],.025,m.metal);}
  }
- for(const x of [-28,-15,4.8,19,31]){cyl(building,'drainpipe',x,8.4,5.46,.065,.065,13.1,m.white);for(let y=1.6;y<15;y+=2)box(building,'pipe-bracket',x,y,5.44,.19,.04,.16,m.metal);}
- box(building,'continuous-canopy',0,3.35,5.53,66,.16,1.16,m.standard('#97998d'));
- for(let x=-31;x<33;x+=8){plane(building,'Novgorod-photo-frieze',x,3.74,6.13,8,.72,m.photoMaterial(x< -7?'frieze-arcade':'fascia'));box(building,'frieze-bottom',x,3.36,6.13,8,.035,.055,m.frame);}
- const ends=group('adjacent-buildings-approximate');
- // Neighbouring cream / ochre volume visible in the street view at 00:30.
- box(ends,'ochre-neighbour',39,5.7,-.8,12,11.4,12,m.standard('#d4bea5'));
- for(let y=1.8;y<10.8;y+=2.6)for(let x=35;x<45;x+=2.5){box(ends,'neighbour-window-trim',x,y,5.25,1.55,1.85,.2,m.white);box(ends,'neighbour-glass',x,y,5.37,1.21,1.5,.03,m.standard('#8e9c9c',{metalness:.3,roughness:.25}));}
- for(const y of [3.5,10.5,11.35])box(ends,'neighbour-cornice',39,y,5.4,12.3,.18,.38,m.white);
- box(ends,'end-house',-39,6,-7,11,12,13,m.standard('#d5d0bd'));
- for(let y=1.8;y<12;y+=2.7)for(let x=-43;x<-34;x+=2.5){box(ends,'end-house-window',x,y,-.42,1.45,1.8,.09,m.frame);plane(ends,'end-house-glass',x,y,-.37,1.2,1.55,windowMats[1]);}
+ for(const x of [-28,-15,4.8,19,31,44,55]){cyl(building,'drainpipe',x,6.52,5.46,.065,.065,11.1,m.white);for(let y=1.6;y<12;y+=2)box(building,'pipe-bracket',x,y,5.44,.19,.04,.16,m.metal);}
+ box(building,'continuous-canopy',14.175,3.35,5.53,88.55,.16,1.16,m.standard('#97998d'));
+ for(let x=-26;x<58;x+=8){plane(building,'Novgorod-photo-frieze',x,3.74,6.13,8,.72,m.photoMaterial(x< -7?'frieze-arcade':'fascia'));box(building,'frieze-bottom',x,3.36,6.13,8,.035,.055,m.frame);}
+ const boulevard=district({group,p,m,solid,windows:windowMats});
  const shops=group('shopfronts');
- for(let x=-31.5;x<33;x+=2.2){if(x>-2.7&&x<2.6)continue;box(shops,'brick-plinth',x,.27,5.3,2.2,.54,.24,m.brick);box(shops,'shop-pane',x,1.68,5.3,2.12,2.25,.035,m.standard(x>2?'#375e30':'#47534e',{metalness:.15,roughness:.3}));if(x<0)plane(shops,'neighbour-display',x,1.6,5.325,2.02,2.13,m.photoMaterial(x< -7?'shop-offers':'shop-window'));for(const side of [-1,1])box(shops,'shop-frame',x+side*1.08,1.73,5.37,.065,3.2,.12,m.frame);box(shops,'transom',x,2.69,5.37,2.2,.065,.12,m.frame);box(shops,'top-sign',x,3.02,5.32,2.1,.5,.05,m.standard('#354345'));}
+ for(let x=-28.9;x<57.5;x+=2.2){if(x>-2.7&&x<2.6)continue;box(shops,'brick-plinth',x,.27,5.3,2.2,.54,.24,m.brick);box(shops,'shop-pane',x,1.68,5.3,2.12,2.25,.035,m.standard(x>2?'#375e30':'#47534e',{metalness:.15,roughness:.3}));if(x<0)plane(shops,'neighbour-display',x,1.6,5.325,2.02,2.13,m.photoMaterial(x< -7?'shop-offers':'shop-window'));for(const side of [-1,1])box(shops,'shop-frame',x+side*1.08,1.73,5.37,.065,3.2,.12,m.frame);box(shops,'transom',x,2.69,5.37,2.2,.065,.12,m.frame);box(shops,'top-sign',x,3.02,5.32,2.1,.5,.05,m.standard('#354345'));}
+ box(shops,'shop-sidewall',-2.85,1.67,5.25,1.78,3.32,.19,m.frame);
+ plane(shops,'next-door-display',-2.85,1.64,5.355,1.66,2.19,m.photoMaterial('shop-window'));
+ box(shops,'next-door-brick',-2.85,.255,5.33,1.78,.51,.15,m.brick);
  // Green supermarket entrance immediately to the right, as shown at 00:00.
  box(shops,'green-cladding',3.05,1.65,5.45,2.05,3.3,.15,m.standard('#427725'));
  box(shops,'supermarket-glass',3.1,1.55,5.55,1.25,2.37,.055,m.standard('#1b3823',{metalness:.25,roughness:.28}));
@@ -131,16 +129,41 @@ export function makeWorld(scene){
  // Outdoor vegetation uses instanced leaves/petals instead of faceted placeholder balls.
  let seed=57;function rand(){seed=(seed*16807)%2147483647;return seed/2147483647;}
  const dummy=new T.Object3D();
- const leafGeo=v.leafGeometry.clone();leafGeo.deleteAttribute('color');v.flowerbeds(terrain,[-23,-11,1,13,25]);
- const treeLeaves=new T.InstancedMesh(leafGeo,m.standard('#ffffff',{side:T.DoubleSide,bumpMap:v.leafBump,bumpScale:.0005,roughness:.72}),5000);treeLeaves.name='tree-foliage';treeLeaves.castShadow=true;let ti=0;
- for(const [x,z] of [[-24,20],[-13,20],[0,21],[13,20],[25,21]]){cyl(terrain,'tree-trunk',x,2.3,z,.16,.28,4.6,m.standard('#696456'),12);solid(x,z,.55,.55);for(let branch=0;branch<7;branch++){const a=branch*2.4;rod(terrain,[x,2.3,z],[x+Math.cos(a)*1.7,4+branch*.23,z+Math.sin(a)*1.7],.06,m.standard('#6b6859'));}
- for(let i=0;i<900;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*2.75,v=(rand()-.5)*3.5;dummy.position.set(x+Math.cos(a)*r,5+v,z+Math.sin(a)*r);dummy.scale.set(.14+rand()*.16,.24+rand()*.17,.24);dummy.rotation.set(rand()*3,rand()*6,rand()*3);dummy.updateMatrix();treeLeaves.setMatrixAt(ti,dummy.matrix);treeLeaves.setColorAt(ti++,new T.Color().setHSL(.51+rand()*.06,.08+rand()*.12,.62+rand()*.22));}}
- treeLeaves.count=ti;terrain.add(treeLeaves);
- const fence=group('street-fence');for(let x=-35;x<36;x+=2){rod(fence,[x,0,24],[x,.9,24],.035,m.white);rod(fence,[x,.84,24],[x+2,.84,24],.025,m.white);rod(fence,[x,.12,24],[x+2,.84,24],.019,m.white);rod(fence,[x,.84,24],[x+2,.12,24],.019,m.white);}
-
+ v.flowerbeds(terrain,beds);
+ // Two instanced draws for branches and the snow resting on them.
+ const trees=[[-13,20],[0,21],[13,20],[25,21],[30,20],[41,20],[53,20],[66,20],[78,20],[91,20],[103,20],[114,20]];
+ const bark=m.standard('#61554c',{map:m.photo('wood',2,5),roughness:.93});
+ const branches=new T.InstancedMesh(new T.CylinderGeometry(.63,1,1,5,1,true),bark,9500);
+ const caps=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),m.white,5200);
+ const axis=new T.Vector3(0,1,0);let twig=0,cap=0;
+ function fork(start,angle,length,radius,level){
+  const reach=length*(.38+rand()*.65);
+  const end=start.clone().add(new T.Vector3(Math.cos(angle)*reach,length*(.33+rand()*.77),Math.sin(angle)*reach));
+  const delta=end.clone().sub(start);
+  dummy.position.lerpVectors(start,end,.5);dummy.scale.set(radius,delta.length(),radius);
+  dummy.quaternion.setFromUnitVectors(axis,delta.normalize());dummy.updateMatrix();
+  branches.setMatrixAt(twig++,dummy.matrix);
+  if(rand()>.36){
+   dummy.position.y+=radius;
+   dummy.scale.set(radius*1.14+.025,length*.56,radius*1.4+.03);dummy.updateMatrix();
+   caps.setMatrixAt(cap++,dummy.matrix);
+  }
+  if(level>0)for(const side of [-1,1])fork(end,angle+side*(.35+rand()*1.14),length*(.54+rand()*.25),radius*.59,level-1);
+ }
+ for(const [x,z] of trees){
+  const height=3.9+rand()*2.2;
+  cyl(terrain,'tree-trunk',x,height/2,z,.113,.268,height,bark,14);solid(x,z,.55,.55);
+  for(let i=0;i<13;i++)fork(new T.Vector3(x,height*(.48+i*.043),z),i*2.39+rand(),1.1+rand()*1.14,.093,4);
+  for(let i=0;i<7;i++){
+   dummy.position.set(x+rand()-.5,.015,z+rand()-.5);dummy.rotation.set(0,i,0);
+   dummy.scale.set(.36,.09+rand()*.12,.51);dummy.updateMatrix();caps.setMatrixAt(cap++,dummy.matrix);
+  }
+ }
+ branches.count=twig;caps.count=cap;branches.castShadow=true;caps.castShadow=true;
+ terrain.add(branches,caps);
  addInteriorDetails(cafe,m,p);
  addPhotoFineDetails(cafe,rear,m,p);
  addPastryDetails(scene);
  Object.values(groups).forEach(batchStatic);
- const snowfall=dressForWinter(scene);const candle=createCandle(scene);return {colliders,roofGroup,lamps,groups,ceiling,materials:m,update(dt){candle.update(dt);snowfall(dt);}};
+ const snowfall=dressForWinter(scene);const candle=createCandle(scene);return {boulevard,colliders,roofGroup,lamps,groups,ceiling,materials:m,update(dt){candle.update(dt);snowfall(dt);}};
 }

@@ -2,7 +2,7 @@ import * as T from 'three';
 // Pointed, folded leaves and curved petals; stable seed keeps reference layout reproducible.
 export function createVegetation(m,p){
  const {cyl,rod}=p;let seed=921;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- function blade(variegated=false,serrated=false,rows=22,cols=12){
+ function blade(variegated=false,serrated=false,rows=12,cols=6){
   const vertices=[],colours=[],uv=[],indices=[];
   for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
    const t=j/rows,u=k/cols*2-1,span=Math.pow(Math.sin(Math.PI*t),.82)*.49*(serrated?1+.09*Math.sin(j*Math.PI*.8):1);
@@ -13,7 +13,7 @@ export function createVegetation(m,p){
   }
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colours,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
- const leafGeometry=blade(),variegatedGeometry=blade(true),dahliaGeometry=blade(false,true,10,4);
+ const leafGeometry=blade(),variegatedGeometry=blade(true),dahliaGeometry=blade(false,true,4,2);
  const green=m.standard('#496331',{side:T.DoubleSide,roughness:.65});
  const size=256,pixels=new Uint8Array(size*size*4),bumps=new Uint8Array(size*size*4);
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -53,9 +53,9 @@ export function createVegetation(m,p){
  for(let j=0;j<9;j++){const a=j*2.4,reach=height*.19,top=height*(.65+rand()*.3),xx=Math.cos(a)*reach,zz=Math.sin(a)*reach;rod(g,[0,ph,0],[xx,top,zz],.006,green);
  const n=kind==='zz'?6:2;for(let k=0;k<n;k++){const t=kind==='zz'?.38+k*.1:.75+k*.18;leaf(g,xx*t,ph+(top-ph)*t,zz*t,height*(kind==='zz'?.15:.32),height*(kind==='zz'?.11:.23),a+k*2.5,.7+rand()*.6,kind==='variegated'?'variegated':green);}}
  }return g;}
- function flowerbeds(parent,beds){const petalGeometry=blade(false,false,6,4);petalGeometry.deleteAttribute('color');const dummy=new T.Object3D();const leaves=new T.InstancedMesh(dahliaGeometry,leafMaterial,10000),petals=new T.InstancedMesh(petalGeometry,m.standard('#ffffff',{side:T.DoubleSide,roughness:.73}),22000);leaves.name='serrated-dahlia-foliage';petals.name='layered-curved-dahlia-petals';leaves.castShadow=petals.castShadow=true;let li=0,pi=0;
+ function flowerbeds(parent,beds){const petalGeometry=blade(false,false,3,2);petalGeometry.deleteAttribute('color');const dummy=new T.Object3D();const leaves=new T.InstancedMesh(dahliaGeometry,leafMaterial,10000),petals=new T.InstancedMesh(petalGeometry,m.standard('#ffffff',{side:T.DoubleSide,roughness:.73}),22000);leaves.name='serrated-dahlia-foliage';petals.name='layered-curved-dahlia-petals';leaves.castShadow=petals.castShadow=true;let li=0,pi=0;
  const palette=['#d9a33c','#e8c58d','#b86732','#923e35','#d6aa61'];
- for(const bx of beds)for(let j=0;j<105;j++){const x=bx+(rand()-.5)*9.4,z=11+(rand()-.5)*1.3,h=.45+rand()*.68;rod(parent,[x,.2,z],[x,h,z],.006,green);
+ for(const bx of beds)for(let j=0;j<66;j++){const x=bx+(rand()-.5)*9.4,z=11+(rand()-.5)*1.3,h=.45+rand()*.68;rod(parent,[x,.2,z],[x,h,z],.006,green);
  for(let k=0;k<13;k++){const a=k*2.4;dummy.position.set(x+Math.cos(a)*.07,.23+rand()*(h-.26),z+Math.sin(a)*.07);dummy.scale.set(.12,.2,.2);dummy.rotation.set(.7+rand(),a,rand()-.5);dummy.updateMatrix();leaves.setMatrixAt(li++,dummy.matrix);}
  if(j%2===0){cyl(parent,'autumn-dried-seedhead',x,h,z,.032,.025,.055,twig,10);continue;}
  const colour=new T.Color(palette[j%5]);for(let ring=0;ring<3;ring++)for(let k=0;k<14;k++){const a=k*Math.PI/7+ring*.2,r=.022+ring*.018;dummy.position.set(x+Math.sin(a)*r,h+ring*.006,z+Math.cos(a)*r);dummy.rotation.set(.9+ring*.22,a,0);dummy.scale.set(.047-ring*.005,.11-ring*.018,.10);dummy.updateMatrix();petals.setMatrixAt(pi,dummy.matrix);petals.setColorAt(pi++,colour);}

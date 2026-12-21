@@ -1,3 +1,4 @@
+import {beds} from './rozvazha.js';
 import * as T from 'three';
 
 // All fir tips, ornaments and bulbs share their respective geometry.
@@ -51,7 +52,7 @@ export function dressForWinter(scene) {
     }
   }
   ball(ornaments,-2.58,2.29,6.62,.087,['#e3b04f']);
-  for(const centre of [-23,-11,1,13,25]) {
+  for(const centre of beds) {
     for(let i=0;i<22;i++) instance(banks,centre+(random()-.5)*9,.20,11+(random()-.5)*1.0,
       [.55+random()*.4,.08+random()*.14,.38+random()*.26],[0,random()*3,0],'#edf4f7');
   }
@@ -70,9 +71,9 @@ export function dressForWinter(scene) {
   batch('lacquered-baubles',ornaments,sphere,new T.MeshStandardMaterial({roughness:.21,metalness:.58}));
   batch('fairy-lights',lights,sphere,new T.MeshBasicMaterial({toneMapped:false}));
   batch('snow-banks',banks,sphere,new T.MeshStandardMaterial({roughness:.92}));
-  const positions=new Float32Array(2400*3);
+  const positions=new Float32Array(6000*3);
   for(let i=0;i<positions.length;i+=3) {
-    positions[i]=(random()-.5)*60;positions[i+1]=random()*18;positions[i+2]=6.25+random()*22;
+    positions[i]=random()*167-40;positions[i+1]=random()*18;positions[i+2]=6.25+random()*22;
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.BufferAttribute(positions,3));

@@ -64,3 +64,19 @@ test('wall darbuka is reachable from the aisle, but cannot be clicked through th
  assert.equal(hitWallDarbuka(shoot(new T.Vector3(0,1.68,10)),drum,[]),false);
  drum.removeFromParent();
 });
+
+test('both sidewalks, turns and the route to Velikaya remain open',async()=>{
+ const {routes,pathAt,parties}=await import('../src/promenade.js');
+ for(let x=-37;x<=120;x+=.25)assert.ok(free(x,14.4),'blocked at '+x);
+ for(const [i,,people,kind] of parties){
+  const lane=routes[i],n=people.length+Number(!!kind);
+  for(let j=0;j<n;j++){
+   const offset=(j-(n-1)/2)*(n===3?.69:.72);
+   for(let d=0;d<2*(lane.right-lane.left+Math.PI*lane.r);d+=.15){
+    const {x,z}=pathAt(lane,d,offset);
+    assert.ok(free(x,z),'route '+i+' hits scenery at '+x+','+z);
+   }
+  }
+ }
+ for(const [x,z] of [[87,4],[-27,19],[122,14],[-39,9],[20,27]])assert.equal(free(x,z),false);
+});

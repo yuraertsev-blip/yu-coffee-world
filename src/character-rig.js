@@ -25,7 +25,6 @@ export function solveArm(root,a,b,c,target,side){
 // Preserve the reference orientation when attaching to a bone whose bind rotation
 // is not identity (the sample VRM head has rotated local axes).
 export function attachInModelSpace(model,bone,object,position){
- model.updateWorldMatrix(true,true);
  object.position.copy(bone.worldToLocal(model.localToWorld(new T.Vector3(...position))));
  object.quaternion.copy(bone.getWorldQuaternion(new T.Quaternion()).invert()).multiply(model.getWorldQuaternion(new T.Quaternion()));
  bone.add(object);
